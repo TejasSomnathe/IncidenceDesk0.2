@@ -1,0 +1,76 @@
+:root {
+  /* Core palette */
+  --color-navy-900: #f0ece3;
+  --color-navy-800: #e9e4da;
+  --color-navy-700: #ded8cc;
+  --color-navy-600: #cfc8ba;
+  --color-slate-900: #171512;
+  --color-slate-800: #24211d;
+  --color-slate-700: #37332d;
+  --color-slate-600: #4b463e;
+  --color-slate-500: #655f55;
+  --color-slate-400: #8f887c;
+  --color-slate-300: #c5beb2;
+  --color-slate-200: #ded8ce;
+  --color-slate-100: #eee9df;
+  --color-slate-50: #f7f4ed;
+  --color-white: #fffdf8;
+
+  /* Brand and semantic colors */
+  --color-primary: #24211d;
+  --color-primary-dark: #090807;
+  --color-primary-soft: #eee9df;
+  --color-success: #29251f;
+  --color-success-soft: #eeebe3;
+  --color-warning: #29251f;
+  --color-warning-soft: #f2ede3;
+  --color-danger: #29251f;
+  --color-danger-dark: #090807;
+  --color-danger-soft: #f1eae2;
+  --color-info: #29251f;
+  --color-info-soft: #eee9df;
+
+  /* Status and severity accents keep categories distinct on neutral surfaces. */
+  --status-open: #2457a6;
+  --status-open-soft: #eaf1fb;
+  --status-investigating: #8a5700;
+  --status-investigating-soft: #fff3d8;
+  --status-resolved: #176b45;
+  --status-resolved-soft: #e8f4ec;
+  --status-closed: #505762;
+  --status-closed-soft: #eceef0;
+  --severity-sev1: #a52a2a;
+  --severity-sev1-soft: #f9eaea;
+  --severity-sev2: #8a5700;
+  --severity-sev2-soft: #fff3d8;
+  --severity-sev3: #2457a6;
+  --severity-sev3-soft: #eaf1fb;
+
+  /* Surfaces */
+  --bg-app: #f5f2eb;
+  --bg-surface: #fffdf8;
+  --bg-subtle: #f8f5ee;
+  --border-color: #e6e0d5;
+  --border-strong: #d3ccbf;
+
+  /* Typography */
+  --font-sans: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace;
+
+  /* Radius and shadow */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 3px rgba(40, 34, 24, 0.05);
+  --shadow-md: 0 8px 24px rgba(40, 34, 24, 0.08);
+  --shadow-lg: 0 18px 45px rgba(40, 34, 24, 0.16);
+
+  /* Layout sizes */
+  --sidebar-width: 254px;
+  --topbar-height: 72px;
+  --page-max-width: 1440px;
+
+  /* Focus ring */
+  --focus-ring: 0 0 0 3px rgba(45, 40, 32, 0.2);
+}
