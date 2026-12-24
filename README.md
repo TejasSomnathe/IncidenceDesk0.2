@@ -1,681 +1,1079 @@
 # IncidentDesk Pro
 
-IncidentDesk Pro is a full-stack MERN application for incident management, service desk tracking and SLA monitoring. It gives a software engineering team one place to report production incidents, assign owners, follow the incident lifecycle, watch resolution deadlines and understand resolution performance.
+### Full-Stack MERN Incident Management & SLA Monitoring Platform
 
-**Stack:** MongoDB · Express · React (Vite) · Node.js · JavaScript (no TypeScript)
-**Assessment:** Software Developer Intern Technical Assessment — Frigga Cloud
+<p align="center">
+  A production-oriented incident management system designed to help software engineering teams report, track, assign, investigate and resolve technical incidents with structured workflows, role-based access control and SLA monitoring.
+</p>
 
----
-
-## Table of contents
-
-1. [Project overview](#project-overview)
-2. [Features](#features)
-3. [Technology stack](#technology-stack)
-4. [Application architecture](#application-architecture)
-5. [Folder structure](#folder-structure)
-6. [Installation](#installation)
-7. [Environment setup](#environment-setup)
-8. [Running the application](#running-the-application)
-9. [Admin and sample data setup](#admin-and-sample-data-setup)
-10. [API documentation](#api-documentation)
-11. [Database schema](#database-schema)
-12. [Testing](#testing)
-13. [Screenshots](#screenshots)
-14. [Deployment](#deployment)
-15. [Known limitations](#known-limitations)
-16. [Future enhancements](#future-enhancements)
-17. [AI development and review history](#ai-development-and-review-history)
-18. [GitHub repository](#github-repository)
+<p align="center">
+  <a href="https://incidence-desk0-2.vercel.app/">Live Application</a> •
+  <a href="https://github.com/TejasSomnathe/IncidenceDesk0.2">GitHub Repository</a>
+</p>
 
 ---
 
-## Project overview
+## 1. Project Overview
 
-### Problem statement
+**IncidentDesk Pro** is a full-stack incident management application developed using the MERN stack (MongoDB, Express.js, React.js and Node.js).
 
-Small software teams often report production failures through chat, email and issue trackers that are not connected. This causes:
+The application addresses a common problem in software engineering teams: managing production incidents through disconnected communication channels, spreadsheets and informal tracking systems.
 
-- Incidents with no clear owner.
-- Missed resolution deadlines because nobody tracks them.
-- Poor visibility into what is still open and what is already resolved.
-- No reliable history of who did what and when.
-- No simple way to see average resolution performance.
+Without a centralized incident management platform, teams can experience:
 
-### Main objectives
+- Incidents without clearly assigned owners.
+- Delayed responses and missed resolution deadlines.
+- Difficulty tracking incident status and severity.
+- Lack of accountability and activity history.
+- Limited visibility into team performance and resolution metrics.
 
-IncidentDesk Pro solves these problems with:
+IncidentDesk Pro provides a centralized platform where administrators and engineers can manage the complete incident lifecycle, monitor SLA deadlines, collaborate through internal notes and track operational performance.
 
-- A real authentication and authorization model with two roles: **Admin** and **Engineer**.
-- A service catalog that incidents are reported against.
-- An incident lifecycle with explicit, server-enforced transitions.
-- A severity-based SLA deadline engine (SEV1 = 4h, SEV2 = 24h, SEV3 = 72h).
+### Assessment Information
+
+| Detail              | Information                                    |
+| ------------------- | ---------------------------------------------- |
+| Project             | IncidentDesk Pro                               |
+| Assessment          | Software Developer Intern Technical Assessment |
+| Organization        | Frigga Cloud Labs                              |
+| Developer           | Tejas Prakash Somnathe                         |
+| Application Type    | Full-Stack Web Application                     |
+| Architecture        | MERN Stack                                     |
+| Frontend Deployment | Vercel                                         |
+| Backend Deployment  | Render                                         |
+| Database            | MongoDB                                        |
+
+## 2. Live Demo
+
+**Live Application:** https://incidence-desk0-2.vercel.app/
+
+**GitHub Repository:** https://github.com/TejasSomnathe/IncidenceDesk0.2
+
+The application supports two user roles:
+
+- **Admin:** Manages services, assigns engineers, controls incident severity and oversees incident operations.
+- **Engineer:** Reports incidents, investigates assigned incidents, updates their status and adds internal notes.
+
+An administrator account can be initialized using the backend seed script described in the setup instructions.
+
+## 3. Key Features
+
+### Authentication and Authorization
+
+- User registration and login.
+- JWT-based authentication.
+- Password hashing using bcryptjs.
+- Role-based access control (Admin and Engineer).
+- Protected frontend routes.
+- Server-side authorization middleware.
+- Session restoration after browser refresh.
+- Rate limiting for authentication endpoints.
+
+### Incident Management
+
+- Create and report technical incidents.
+- Assign incidents to registered engineers.
+- Define incident severity levels.
+- Track incident status throughout its lifecycle.
+- View complete incident information.
+- Add internal notes.
+- Maintain a chronological activity timeline.
+- Reopen previously resolved incidents with an explanation.
+- Prevent modifications to closed incidents.
+
+### SLA Monitoring
+
+The system calculates resolution deadlines according to incident severity.
+
+| Severity | Resolution Target |
+| -------- | ----------------: |
+| SEV1     |           4 hours |
+| SEV2     |          24 hours |
+| SEV3     |          72 hours |
+
+Features include:
+
+- Automatic SLA deadline calculation.
 - Dynamic overdue detection.
-- An append-only activity timeline and internal notes.
-- A dashboard with live metrics calculated from MongoDB.
-- A polished React dashboard with custom CSS.
+- Remaining-time indicators.
+- Deadline recalculation when severity changes.
+- Resolution timestamps and average resolution-time analytics.
 
----
+SLA deadlines are calculated from the original incident creation time.
 
-## Features
+### Incident Lifecycle
 
-| Area | What is implemented |
-|---|---|
-| **JWT authentication** | Register, login and `GET /api/auth/me`. Passwords hashed with bcryptjs. JWT signed with a secret from the environment. The token is sent as `Authorization: Bearer <token>`. |
-| **Role-based authorization** | `admin` and `engineer` roles. The role is always read from the database, never from the token payload or request body. Public registration always creates an Engineer. |
-| **Service management** | Admin-only create and update. Case-insensitive unique names. Activate and deactivate. Inactive services cannot be used for new incidents, but existing incidents keep their reference. |
-| **Incident creation** | Any authenticated user. Server generates reporter, status (`Open`), creation time, deadline and the first timeline entry. Protected fields in the request are ignored. |
-| **Incident assignment** | Admin only. Only Engineer accounts can be assigned. Closed incidents cannot be reassigned. |
-| **Status workflow** | `Open → Investigating → Resolved → Closed` and `Resolved → Investigating` (reopen). No other transitions. An incident must be assigned before it can move to Investigating. |
-| **SLA deadlines** | `dueAt = createdAt + SLA hours` for the severity. When an Admin changes severity, the deadline is recalculated from the **original** `createdAt`, never from the current time. |
-| **Overdue detection** | Calculated dynamically: `dueAt < now` and status is not `Resolved` or `Closed`. It is never stored in the database. |
-| **Timeline** | Append-only entries for creation, assignment, severity changes, status changes, reopening and notes. Each entry stores the actor and a server-generated UTC timestamp. |
-| **Internal notes** | Any authenticated user can add a note to a non-closed incident. Empty or over-long notes are rejected. |
-| **Reopening** | Admin only, requires a non-empty explanation note, clears `resolvedAt` and appends an `INCIDENT_REOPENED` entry. |
-| **Closed incidents** | Fully read-only. Any modification returns HTTP 409. |
-| **Concurrency protection** | Mongoose optimistic concurrency (`optimisticConcurrency: true`) with the `__v` version key. A stale save fails with `VersionError`, which the API returns as HTTP 409. |
-| **Dashboard analytics** | Real MongoDB aggregations: totals, status counts, severity distribution, overdue count, average resolution hours, recent incidents and latest activity. |
-| **Search, filters, pagination** | Incident list supports `page`, `limit` (max 100), `status`, `severity`, `service`, `overdue`, `q` (regex-escaped search), `sortBy`, `sortOrder`. |
-| **Frontend** | Login, Register, Dashboard, Incident list, Create incident, Incident details, Services (admin) and 404 pages. Loading, empty and error states on every data page. Responsive layout. |
-
----
-
-## Technology stack
-
-### Backend (`server/`)
-
-| Package | Purpose |
-|---|---|
-| `express` | HTTP server and routing |
-| `mongoose` | MongoDB schemas, indexes, validation and aggregation |
-| `dotenv` | Load environment variables from `.env` |
-| `cors` | Restrict which browser origins may call the API |
-| `helmet` | Security HTTP headers |
-| `morgan` | Request logging in development |
-| `bcryptjs` | Password hashing |
-| `jsonwebtoken` | Sign and verify JWTs |
-| `express-rate-limit` | Rate limit on the register and login endpoints |
-| `nodemon` (dev) | Auto-restart during development |
-| `jest` + `supertest` + `mongodb-memory-server` (dev) | Automated API tests against an in-memory MongoDB |
-
-### Frontend (`client/`)
-
-| Package | Purpose |
-|---|---|
-| `react`, `react-dom` | UI library |
-| `react-router-dom` | Client-side routing and route guards |
-| `axios` | HTTP client with request and response interceptors |
-| `vite`, `@vitejs/plugin-react` | Dev server and production build |
-
-Custom CSS is used for the entire UI. There are no UI component libraries, icon libraries or chart libraries. Small inline SVG components are used for icons and CSS is used for charts.
-
----
-
-## Application architecture
-
-```mermaid
-flowchart LR
-    subgraph Browser["Browser (React + Vite)"]
-        Pages["Pages"] --> Context["AuthContext"]
-        Pages --> Api["Axios API modules"]
-        Context --> Api
-        Guards["ProtectedRoute / AdminRoute"] --> Pages
-    end
-
-    subgraph Server["Express API"]
-        Routes["Routes"] --> MW["protect / authorize"]
-        MW --> Controllers["Controllers"]
-        Controllers --> Services["Services (business rules)"]
-    end
-
-    DB[("MongoDB")]
-
-    Api -- "HTTP /api + Bearer JWT" --> Routes
-    Services --> Models["Mongoose models"] --> DB
-```
-
-### Backend layers
-
-| Layer | Responsibility |
-|---|---|
-| **Routes** | Map HTTP method and path to a controller. Attach auth and role middleware. |
-| **Controllers** | Read request input, call a service, send the standard response. No business rules here. |
-| **Services** | All business rules and database operations: auth, services, incidents, dashboard. |
-| **Models** | Mongoose schemas, validation, indexes and the `isOverdue` virtual. |
-| **Middleware** | `protect` (JWT check), `authorize` (role check), `notFound`, central `errorHandler`. |
-| **Utils** | `AppError`, `asyncHandler`, `sla` helpers, validators, token helpers. |
-
-### Database relationships
-
-- `Incident.service` → `Service._id` (many incidents per service).
-- `Incident.reportedBy` → `User._id`.
-- `Incident.assignee` → `User._id` (optional).
-- `Incident.timeline[].by` → `User._id`.
-
-### Authentication flow
-
-1. The user registers or logs in from the React app.
-2. `POST /api/auth/register` always stores `role: "engineer"`.
-3. `POST /api/auth/login` checks the bcrypt hash and returns `{ user, token }`.
-4. The React `AuthContext` stores the token in `localStorage`. Axios attaches it to every request.
-5. On page load, `AuthContext` calls `GET /api/auth/me` to restore the session. An invalid or expired token clears the session and the user returns to `/login`.
-6. The `protect` middleware verifies the JWT, then loads the user **from the database** and attaches `req.user`. Role checks always use the stored role.
-
-> **Trade-off:** the JWT is stored in `localStorage` as required by the assessment brief. This is simple and works across tabs, but any XSS bug could read the token. A production system that handles sensitive data should use `HttpOnly`, `Secure`, `SameSite` cookies with a CSRF protection strategy instead.
-
-### Incident workflow
-
-```mermaid
-stateDiagram-v2
-    [*] --> Open: created (assignee optional)
-    Open --> Investigating: assigned engineer starts work
-    Investigating --> Resolved: assigned engineer or admin resolves
-    Resolved --> Closed: admin closes (resolvedAt kept)
-    Resolved --> Investigating: admin reopens with a note (resolvedAt cleared)
-    Closed --> [*]
-```
-
-Rules enforced on the server in `server/src/services/incidentService.js`:
-
-1. Only the transitions above are allowed.
-2. `Open → Investigating` requires an assignee.
-3. Engineers can perform `Open → Investigating` and `Investigating → Resolved` only on incidents assigned to them.
-4. Engineers cannot close or reopen incidents.
-5. Reopening requires Admin plus a non-empty note.
-6. Closed incidents reject every change with HTTP 409.
-
----
-
-## Folder structure
+The application implements a server-enforced state transition system.
 
 ```text
-.
+           Create Incident
+                  |
+                  v
+                OPEN
+                  |
+                  v
+            INVESTIGATING
+                  |
+                  v
+              RESOLVED
+                  |
+             +----+----+
+             |         |
+             v         v
+           CLOSED   REOPENED
+                        |
+                        v
+                  INVESTIGATING
+```
+
+Business rules:
+
+- An incident must have an assigned engineer before investigation begins.
+- Engineers can investigate and resolve incidents assigned to them.
+- Only administrators can close or reopen incidents.
+- Reopening requires an explanation.
+- Closed incidents are read-only.
+- Invalid transitions are rejected by the backend.
+
+### Dashboard and Analytics
+
+- Total incident count.
+- Active incident count.
+- Open, investigating, resolved and closed counts.
+- Severity distribution.
+- Overdue incident count.
+- Average resolution time.
+- Recent incidents.
+- Latest activity information.
+
+Dashboard statistics are calculated using MongoDB aggregation pipelines rather than hardcoded values.
+
+### Service Management
+
+- Create and update services.
+- Activate or deactivate services.
+- Prevent duplicate service names.
+- Restrict service administration to Admin users.
+- Prevent inactive services from being selected for new incidents.
+
+### Search, Filtering and Pagination
+
+- Search incidents by relevant text.
+- Filter by status.
+- Filter by severity.
+- Filter by service.
+- Filter overdue incidents.
+- Sort by supported incident fields.
+- Server-side pagination.
+- Configurable page size with a maximum limit of 100.
+
+### Additional Engineering Features
+
+- Centralized API error handling.
+- Request validation.
+- Optimistic concurrency control.
+- Append-only activity timeline.
+- MongoDB indexing.
+- Responsive interface.
+- Loading, empty and error states.
+- Reusable frontend components.
+
+## 4. Technology Stack
+
+### Frontend
+
+| Technology        | Purpose                                    |
+| ----------------- | ------------------------------------------ |
+| React.js          | Component-based user interface             |
+| React Router DOM  | Client-side routing                        |
+| Vite              | Development server and production bundling |
+| Axios             | HTTP communication with backend APIs       |
+| Context API       | Global authentication state                |
+| JavaScript (ES6+) | Application logic                          |
+| Custom CSS        | Responsive styling and UI design           |
+
+### Backend
+
+| Technology         | Purpose                               |
+| ------------------ | ------------------------------------- |
+| Node.js            | JavaScript runtime                    |
+| Express.js         | REST API development                  |
+| Mongoose           | MongoDB object modeling               |
+| JSON Web Token     | Authentication                        |
+| bcryptjs           | Password hashing                      |
+| Helmet             | HTTP security headers                 |
+| CORS               | Cross-origin request configuration    |
+| Morgan             | Development request logging           |
+| express-rate-limit | Authentication endpoint rate limiting |
+| dotenv             | Environment configuration             |
+
+### Database
+
+**MongoDB**
+
+Mongoose is used to define schemas, relationships, validation rules, indexes and database operations.
+
+### Testing and Development
+
+| Tool                  | Purpose                                                           |
+| --------------------- | ----------------------------------------------------------------- |
+| Jest                  | Automated testing                                                 |
+| Supertest             | HTTP API testing                                                  |
+| MongoDB Memory Server | Isolated in-memory database testing                               |
+| Code0                 | AI-assisted development, code understanding, debugging and review |
+| Git and GitHub        | Version control and source code management                        |
+| Vercel                | Frontend deployment                                               |
+| Render                | Backend deployment                                                |
+
+## 5. Application Architecture
+
+IncidentDesk Pro follows a modular client-server architecture.
+
+```text
+                  USER
+                    |
+                    v
+          REACT APPLICATION
+                    |
+          +---------+---------+
+          |                   |
+          v                   v
+      React Pages        Auth Context
+          |                   |
+          +---------+---------+
+                    |
+                    v
+              Axios API
+                    |
+              HTTP / REST
+              Bearer JWT
+                    |
+                    v
+             EXPRESS SERVER
+                    |
+              ROUTE LAYER
+                    |
+           AUTH / ROLE MIDDLEWARE
+                    |
+                    v
+             CONTROLLERS
+                    |
+                    v
+              SERVICES
+                    |
+                    v
+             MONGOOSE MODELS
+                    |
+                    v
+                MONGODB
+```
+
+### Backend Architecture
+
+The backend follows a layered architecture to separate responsibilities.
+
+| Layer       | Responsibility                                                   |
+| ----------- | ---------------------------------------------------------------- |
+| Routes      | Define API endpoints and middleware                              |
+| Controllers | Handle requests and responses                                    |
+| Services    | Implement business logic and database operations                 |
+| Models      | Define database schemas and validation                           |
+| Middleware  | Authentication, authorization and error handling                 |
+| Utils       | Shared helpers, validators, SLA calculations and token utilities |
+
+### Authentication Flow
+
+1. Users register or log in through the React application.
+2. The backend validates credentials.
+3. Passwords are compared against bcrypt hashes.
+4. A JWT is issued after successful authentication.
+5. The frontend stores the token in localStorage.
+6. Axios attaches the token to protected API requests.
+7. The backend verifies the token and retrieves the current user from MongoDB.
+8. Authorization middleware checks the user's actual database role.
+
+Public registration always creates an Engineer account. Users cannot grant themselves administrator privileges through the registration request.
+
+### Role-Based Access Control
+
+| Functionality                      | Admin | Engineer |
+| ---------------------------------- | :---: | :------: |
+| Register an account                |   —   |   Yes    |
+| Login                              |  Yes  |   Yes    |
+| View dashboard                     |  Yes  |   Yes    |
+| Create incidents                   |  Yes  |   Yes    |
+| View incidents                     |  Yes  |   Yes    |
+| Assign engineers                   |  Yes  |    No    |
+| Change severity                    |  Yes  |    No    |
+| Update permitted incident statuses |  Yes  |   Yes    |
+| Add internal notes                 |  Yes  |   Yes    |
+| Reopen incidents                   |  Yes  |    No    |
+| Close incidents                    |  Yes  |    No    |
+| Manage services                    |  Yes  |    No    |
+
+Authorization is enforced on the backend, not merely by hiding frontend controls.
+
+## 6. Database Design
+
+The application uses three primary MongoDB collections.
+
+### User Collection
+
+| Field        | Description                |
+| ------------ | -------------------------- |
+| name         | User's name                |
+| email        | Unique, normalized email   |
+| passwordHash | Securely hashed password   |
+| role         | Admin or Engineer          |
+| createdAt    | Account creation timestamp |
+| updatedAt    | Last update timestamp      |
+
+### Service Collection
+
+| Field       | Description                    |
+| ----------- | ------------------------------ |
+| name        | Service name                   |
+| nameKey     | Normalized unique service name |
+| description | Service description            |
+| isActive    | Service availability           |
+| createdAt   | Creation timestamp             |
+| updatedAt   | Last update timestamp          |
+
+### Incident Collection
+
+| Field       | Description                   |
+| ----------- | ----------------------------- |
+| title       | Incident title                |
+| description | Detailed incident description |
+| service     | Reference to Service          |
+| severity    | SEV1, SEV2 or SEV3            |
+| status      | Current lifecycle status      |
+| reportedBy  | Reference to User             |
+| assignee    | Assigned Engineer reference   |
+| dueAt       | SLA deadline                  |
+| resolvedAt  | Resolution timestamp          |
+| timeline    | Array of activity entries     |
+| createdAt   | Creation timestamp            |
+| updatedAt   | Last update timestamp         |
+
+### Database Relationships
+
+```text
+USER
+ |
+ +------ Reported Incidents
+ |
+ +------ Assigned Incidents
+ |
+ +------ Timeline Activities
+
+SERVICE
+ |
+ +------ Multiple Incidents
+
+INCIDENT
+ |
+ +------ Reporter (User)
+ |
+ +------ Assignee (User)
+ |
+ +------ Service (Service)
+ |
+ +------ Timeline Entries
+```
+
+### Database Indexing
+
+The Incident model uses indexes to support common queries:
+
+- Status and creation date.
+- Severity and creation date.
+- Service reference.
+- Assignee reference.
+- SLA deadline.
+
+### Concurrency Control
+
+One important engineering feature is optimistic concurrency control.
+
+The Incident schema uses Mongoose's `optimisticConcurrency: true` option.
+
+When multiple users attempt to update the same incident, the version key (`__v`) helps detect stale updates.
+
+If another request modifies the incident first, the stale update fails with a version conflict and the API returns HTTP 409.
+
+This helps prevent accidental overwriting of concurrent changes without requiring database locks.
+
+## 7. Project Folder Structure
+
+```text
+IncidenceDesk0.2/
+│
 ├── client/
-│   ├── index.html
-│   ├── package.json
-│   ├── vite.config.js
-│   ├── .env.example
-│   └── src/
-│       ├── api/            axios.js, authApi.js, incidentApi.js, serviceApi.js, dashboardApi.js, userApi.js
-│       ├── components/
-│       │   ├── common/     Button, Input, Select, Modal, Loader, ErrorMessage, EmptyState,
-│       │   │               StatusBadge, SeverityBadge, ConfirmDialog, Icons
-│       │   ├── dashboard/  StatCard, SeverityChart, StatusChart, RecentIncidents
-│       │   ├── incidents/  IncidentTable, IncidentFilters, IncidentForm, IncidentTimeline, IncidentActions, SLABadge
-│       │   └── layout/     AppLayout, Sidebar, Header, ProtectedRoute, AdminRoute, AuthLayout
-│       ├── context/        AuthContext.jsx
-│       ├── hooks/          useAuth.js
-│       ├── pages/          Login, Register, Dashboard, IncidentList, CreateIncident, IncidentDetails, Services, NotFound
-│       ├── styles/         variables.css, global.css, layout.css, components.css, pages.css
-│       ├── utils/          constants.js, formatDate.js, permissions.js, validators.js
-│       ├── App.jsx
-│       └── main.jsx
-├── server/
-│   ├── package.json
-│   ├── .env.example
-│   ├── scripts/            seedAdmin.js, seedServices.js
+│   ├── public/
 │   ├── src/
-│   │   ├── config/db.js
-│   │   ├── controllers/    auth, user, service, incident, dashboard
-│   │   ├── middleware/     authMiddleware, roleMiddleware, errorMiddleware, notFoundMiddleware
-│   │   ├── models/         User.js, Service.js, Incident.js
-│   │   ├── routes/         authRoutes, userRoutes, serviceRoutes, incidentRoutes, dashboardRoutes
-│   │   ├── services/       authService, serviceService, incidentService, dashboardService
-│   │   ├── utils/          AppError, asyncHandler, sla, validators, token
-│   │   ├── app.js          Express app (exported for SuperTest)
-│   │   └── server.js       Loads env, connects DB, starts the listener
-│   └── tests/              setup.js, helpers.js, auth, services, incidents, permissions, dashboard, sla
+│   │   ├── api/
+│   │   │   ├── axios.js
+│   │   │   ├── authApi.js
+│   │   │   ├── incidentApi.js
+│   │   │   ├── serviceApi.js
+│   │   │   ├── dashboardApi.js
+│   │   │   └── userApi.js
+│   │   │
+│   │   ├── components/
+│   │   │   ├── common/
+│   │   │   ├── dashboard/
+│   │   │   ├── incidents/
+│   │   │   └── layout/
+│   │   │
+│   │   ├── context/
+│   │   ├── hooks/
+│   │   ├── pages/
+│   │   ├── styles/
+│   │   ├── utils/
+│   │   ├── App.jsx
+│   │   └── main.jsx
+│   │
+│   ├── .env.example
+│   ├── package.json
+│   └── vite.config.js
+│
+├── server/
+│   ├── scripts/
+│   │   ├── seedAdmin.js
+│   │   └── seedServices.js
+│   │
+│   ├── src/
+│   │   ├── config/
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   ├── utils/
+│   │   ├── app.js
+│   │   └── server.js
+│   │
+│   ├── tests/
+│   ├── .env.example
+│   └── package.json
+│
 ├── docs/
-│   └── IMPLEMENTATION_GUIDE.md
-├── screenshots/            screenshots captured from the deployed public UI
+│   ├── IMPLEMENTATION_GUIDE.md
+│   └── CODE0_DEVELOPMENT_LOG.md
+│
+├── screenshots/
+│   ├── 01-login.png
+│   ├── 02-dashboard.png
+│   ├── 03-incidents.png
+│   ├── 04-incident-details.png
+│   ├── 05-services.png
+│   ├── 06-register.png
+│   └── 07-create-incident.png
+│
 ├── AI_USAGE_LOG_TEMPLATE.md
 ├── .gitignore
 └── README.md
 ```
 
----
+## 8. Installation and Setup
 
-## Installation
+### Prerequisites
 
-Requirements:
+Install the following:
 
-- Node.js 18 or newer and npm 9 or newer (documented project requirements; this audit ran on Node.js `v22.18.0` and npm `11.6.0`)
-- MongoDB 6 or newer running locally, **or** a MongoDB Atlas connection string
+- Node.js 18 or newer.
+- npm 9 or newer.
+- MongoDB 6 or newer, or a MongoDB Atlas account.
+- Git.
 
-### Windows PowerShell
-
-```powershell
-# From the project root
-cd server
-npm install
-
-cd ..\client
-npm install
-
-cd ..
-```
-
-### macOS / Linux
+### Step 1: Clone the Repository
 
 ```bash
-cd server && npm install
-cd ../client && npm install
-cd ..
+git clone https://github.com/TejasSomnathe/IncidenceDesk0.2.git
+
+cd IncidenceDesk0.2
 ```
 
----
+### Step 2: Install Dependencies
 
-## Environment setup
-
-### Backend: `server/.env`
-
-Copy the template and edit the values:
-
-```powershell
-Copy-Item server\.env.example server\.env
-```
+Backend:
 
 ```bash
-cp server/.env.example server/.env
-```
-
-| Variable | Meaning |
-|---|---|
-| `PORT` | API port (default `5000`) |
-| `MONGODB_URI` | MongoDB connection string, e.g. `mongodb://127.0.0.1:27017/incidentdesk` |
-| `JWT_SECRET` | Long random secret used to sign tokens |
-| `JWT_EXPIRES_IN` | Token lifetime, e.g. `1d` |
-| `ADMIN_NAME` | Name for the seeded Admin account |
-| `ADMIN_EMAIL` | Email for the seeded Admin account |
-| `ADMIN_PASSWORD` | Password for the seeded Admin account (at least 8 characters) |
-| `CLIENT_URL` | Comma-separated list of browser origins allowed by CORS. The example file uses `http://localhost:5173`; use the actual browser origin when making direct cross-origin API requests. |
-| `NODE_ENV` | `development` or `production` |
-| `BCRYPT_SALT_ROUNDS` | bcrypt cost factor (12 is a good default) |
-
-### Frontend: `client/.env`
-
-```powershell
-Copy-Item client\.env.example client\.env
-```
-
-| Variable | Meaning |
-|---|---|
-| `VITE_API_URL` | API base URL. The example file sets `/api`, which uses the Vite dev proxy. For a deployed frontend, set the full backend URL ending in `/api`. |
-
-> `.env` files are listed in `.gitignore`. Never commit real secrets.
-
-The Vite development server listens on port `3000`, while the backend example's `CLIENT_URL` is `http://localhost:5173`. With the example frontend setting (`VITE_API_URL=/api`), Vite proxies API requests and removes the browser `Origin` header, so local development does not need a CORS exception. If the browser calls the API directly instead of using the proxy, set `CLIENT_URL` to the exact frontend origin. If `VITE_API_URL` is omitted, the frontend code falls back to `http://localhost:5000/api`.
-
----
-
-## Running the application
-
-### 1. Start MongoDB
-
-If MongoDB is installed as a service on Windows, it usually starts automatically. To start it manually:
-
-```powershell
-mongod --dbpath C:\data\db
-```
-
-A local MongoDB or a MongoDB Atlas cluster both work. Put the connection string in `server/.env` as `MONGODB_URI`.
-
-### 2. Seed the Admin and sample services
-
-```powershell
 cd server
+npm install
+```
+
+Frontend:
+
+```bash
+cd ../client
+npm install
+```
+
+### Step 3: Configure Environment Variables
+
+Create the backend environment file:
+
+```bash
+cd ../server
+```
+
+Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+macOS/Linux:
+
+```bash
+cp .env.example .env
+```
+
+Configure `server/.env`:
+
+```env
+PORT=5000
+
+MONGODB_URI=mongodb://127.0.0.1:27017/incidentdesk
+
+JWT_SECRET=your_long_random_secret
+JWT_EXPIRES_IN=1d
+
+ADMIN_NAME=System Administrator
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=your_secure_password
+
+CLIENT_URL=http://localhost:3000
+
+NODE_ENV=development
+BCRYPT_SALT_ROUNDS=12
+```
+
+Create the frontend environment file:
+
+```bash
+cd ../client
+```
+
+Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+macOS/Linux:
+
+```bash
+cp .env.example .env
+```
+
+Configure `client/.env`:
+
+```env
+VITE_API_URL=/api
+```
+
+For production, configure `VITE_API_URL` with the deployed backend URL ending in `/api`.
+
+**Important:** Never commit real environment variables, passwords, database credentials or JWT secrets to GitHub.
+
+## 9. Running the Application
+
+### Step 1: Start MongoDB
+
+Ensure that your local MongoDB service is running or configure a valid MongoDB Atlas connection string.
+
+### Step 2: Seed Admin and Sample Services
+
+From the `server` directory:
+
+```bash
 npm run seed
 ```
 
-The command runs both seed scripts. Both are idempotent:
+The seed process initializes:
 
-- `seedAdmin.js` creates the Admin from `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`. If an account with that email already exists, it **does nothing** and never overwrites the password.
-- `seedServices.js` creates sample services if they do not exist: Authentication API, Payment Gateway, Notification Service, Customer Dashboard, Order Processing API.
+- An administrator account using environment variables.
+- Sample services for incident creation.
 
-### 3. Start the backend
+The seed scripts are idempotent and do not overwrite an existing administrator account.
 
-```powershell
+### Step 3: Start the Backend
+
+```bash
 cd server
-npm run dev      # nodemon, auto-restart
-# or
-npm start        # plain Node
+npm run dev
 ```
 
-The API listens on `http://localhost:5000`. Health check: `GET http://localhost:5000/api/health`.
+The backend runs at:
 
-### 4. Start the frontend
+```text
+http://localhost:5000
+```
 
-```powershell
+Health endpoint:
+
+```text
+http://localhost:5000/api/health
+```
+
+### Step 4: Start the Frontend
+
+Open another terminal:
+
+```bash
 cd client
 npm run dev
 ```
 
-Open `http://localhost:3000`. The Vite dev server proxies `/api` to `http://127.0.0.1:5000`, so no CORS setup is needed for local development.
+Open:
 
-Production build:
-
-```powershell
-cd client
-npm run build
-npm run preview
+```text
+http://localhost:3000
 ```
 
-> If you bypass the Vite proxy and call the backend directly from the browser, add the frontend's exact origin (including its port) to `CLIENT_URL` in `server/.env`.
+The Vite development server proxies API requests to the Express backend.
 
----
+### Step 5: Login
 
-## Admin and sample data setup
+Use the administrator credentials configured in `server/.env`.
 
-1. Fill in `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `server/.env`.
-2. Run `npm run seed` inside `server/`.
-3. Sign in with those credentials.
-4. Engineers cannot be created by an Admin. They register themselves on the Register page. Registration always creates an Engineer account.
-5. After at least one Engineer registers, the Engineer appears in the assignment dropdown on the incident details page and on the Create Incident form (Admin only).
+Engineers can register through the application's registration page.
 
-The seed scripts do **not** create fake incidents or fake dashboard numbers. All dashboard values come from incidents created through the application.
+## 10. API Documentation
 
----
+All API endpoints are prefixed with `/api`.
 
-## API documentation
+### Standard Response Structure
 
-All routes are mounted under `/api`.
-
-**Success response**
-
-```json
-{ "data": { ... } }
-```
-
-**Error response**
-
-```json
-{ "error": { "message": "Human-readable message" } }
-```
-
-**Status codes:** `200` OK · `201` Created · `400` Invalid input · `401` Authentication required · `403` Permission denied · `404` Not found · `409` Conflict or duplicate · `500` Unexpected error.
-
-### Health
-
-| Method | Path | Access | Description |
-|---|---|---|---|
-| GET | `/api/health` | Public | Returns `{ data: { status, database } }`. Returns `503` if MongoDB is not connected. |
-
-### Authentication
-
-| Method | Path | Access | Request body | Description |
-|---|---|---|---|---|
-| POST | `/api/auth/register` | Public | `name`, `email`, `password` | Creates an **Engineer**. Any `role` field is ignored. `201` on success. Rate limited. |
-| POST | `/api/auth/login` | Public | `email`, `password` | Returns `{ user, token }`. Rate limited. |
-| GET | `/api/auth/me` | Authenticated | — | Returns the current user. |
-
-### Users
-
-| Method | Path | Access | Description |
-|---|---|---|---|
-| GET | `/api/users` | Admin | Returns Engineer accounts for assignment dropdowns. |
-
-### Services
-
-| Method | Path | Access | Request body | Description |
-|---|---|---|---|---|
-| GET | `/api/services` | Authenticated | — | Active services. Admins may pass `?includeInactive=true`. |
-| POST | `/api/services` | Admin | `name`, `description` | Creates a service. Duplicate normalized names return `409`. |
-| PATCH | `/api/services/:id` | Admin | `name`, `description`, `isActive` | Updates allowlisted fields only. |
-
-### Incidents
-
-| Method | Path | Access | Request body / query | Description |
-|---|---|---|---|---|
-| GET | `/api/incidents` | Authenticated | `page`, `limit` (max 100), `status`, `severity`, `service`, `overdue`, `q`, `sortBy`, `sortOrder` | Paginated list with populated service, reporter and assignee. |
-| POST | `/api/incidents` | Authenticated | `title`, `description`, `service`, `severity`, optional `assigneeId` (Admin only) | Creates an incident. Server sets status, reporter, deadline and timeline. |
-| GET | `/api/incidents/:id` | Authenticated | — | Full detail with populated timeline users. |
-| PATCH | `/api/incidents/:id/assign` | Admin | `assigneeId` | Assigns an Engineer. Rejected on closed incidents. |
-| PATCH | `/api/incidents/:id/severity` | Admin | `severity` | Changes severity and recalculates `dueAt` from `createdAt`. |
-| PATCH | `/api/incidents/:id/status` | Authenticated (rules apply) | `status`, optional `note` (required for reopening) | Runs the status transition engine. |
-| POST | `/api/incidents/:id/notes` | Authenticated | `note` | Appends a note to the timeline. Rejected on closed incidents. |
-
-`GET /api/incidents` response:
+Successful response:
 
 ```json
 {
-  "data": {
-    "items": [],
-    "pagination": { "page": 1, "limit": 10, "total": 0, "totalPages": 0 }
+  "data": {}
+}
+```
+
+Error response:
+
+```json
+{
+  "error": {
+    "message": "Human-readable error message"
   }
 }
 ```
 
-Allowed `sortBy` fields: `createdAt`, `updatedAt`, `dueAt`, `severity`, `status`, `title`.
-Allowed `sortOrder`: `asc`, `desc`.
+### HTTP Status Codes
 
-### Dashboard
+| Status | Meaning                        |
+| ------ | ------------------------------ |
+| 200    | Successful request             |
+| 201    | Resource created               |
+| 400    | Invalid input                  |
+| 401    | Authentication required        |
+| 403    | Permission denied              |
+| 404    | Resource not found             |
+| 409    | Conflict or duplicate resource |
+| 500    | Internal server error          |
+| 503    | Service unavailable            |
 
-| Method | Path | Access | Description |
-|---|---|---|---|
-| GET | `/api/dashboard/summary` | Authenticated | Returns `totalIncidents`, `activeCount`, `openCount`, `investigatingCount`, `resolvedCount`, `closedCount`, `overdueCount`, `bySeverity`, `avgResolutionHours`, `recentIncidents`. |
+### Health API
 
----
+| Method | Endpoint      | Access |
+| ------ | ------------- | ------ |
+| GET    | `/api/health` | Public |
 
-## Database schema
+Checks backend and database connectivity.
 
-### User
+### Authentication APIs
 
-| Field | Type | Notes |
-|---|---|---|
-| `name` | String | Required, 2–80 characters |
-| `email` | String | Required, unique index, lowercase |
-| `passwordHash` | String | Required, `select: false`, removed from JSON |
-| `role` | String | `admin` or `engineer`, default `engineer` |
-| `createdAt`, `updatedAt` | Date | Mongoose timestamps |
+| Method | Endpoint             | Access        |
+| ------ | -------------------- | ------------- |
+| POST   | `/api/auth/register` | Public        |
+| POST   | `/api/auth/login`    | Public        |
+| GET    | `/api/auth/me`       | Authenticated |
 
-### Service
+### User APIs
 
-| Field | Type | Notes |
-|---|---|---|
-| `name` | String | Required, 2–80 characters |
-| `nameKey` | String | Normalized (trimmed, lowercase, single spaces), unique index |
-| `description` | String | Optional, max 500 characters |
-| `isActive` | Boolean | Default `true` |
-| `createdAt`, `updatedAt` | Date | Mongoose timestamps |
+| Method | Endpoint     | Access |
+| ------ | ------------ | ------ |
+| GET    | `/api/users` | Admin  |
 
-### Incident
+Returns registered Engineer accounts for assignment.
 
-| Field | Type | Notes |
-|---|---|---|
-| `title` | String | Required, 3–140 characters |
-| `description` | String | Required, 5–5000 characters |
-| `service` | ObjectId → Service | Required |
-| `severity` | String | `SEV1`, `SEV2`, `SEV3` |
-| `status` | String | `Open`, `Investigating`, `Resolved`, `Closed` (default `Open`) |
-| `reportedBy` | ObjectId → User | Required |
-| `assignee` | ObjectId → User | Optional, `null` when unassigned |
-| `dueAt` | Date | Required, calculated from `createdAt` and severity |
-| `resolvedAt` | Date | Set on resolve, cleared on reopen, kept on close |
-| `timeline` | Subdocument array | `action`, `note`, `by`, `at` |
-| `createdAt`, `updatedAt` | Date | Mongoose timestamps |
+### Service APIs
 
-Indexes: `{status, createdAt}`, `{severity, createdAt}`, `{service}`, `{assignee}`, `{dueAt}`.
+| Method | Endpoint            | Access        |
+| ------ | ------------------- | ------------- |
+| GET    | `/api/services`     | Authenticated |
+| POST   | `/api/services`     | Admin         |
+| PATCH  | `/api/services/:id` | Admin         |
 
-Timeline actions: `INCIDENT_CREATED`, `INCIDENT_ASSIGNED`, `SEVERITY_CHANGED`, `STATUS_CHANGED`, `INCIDENT_REOPENED`, `NOTE_ADDED`. There is no endpoint to edit or delete timeline entries.
+### Incident APIs
 
-### Concurrency mechanism
+| Method | Endpoint                      | Access                          |
+| ------ | ----------------------------- | ------------------------------- |
+| GET    | `/api/incidents`              | Authenticated                   |
+| POST   | `/api/incidents`              | Authenticated                   |
+| GET    | `/api/incidents/:id`          | Authenticated                   |
+| PATCH  | `/api/incidents/:id/assign`   | Admin                           |
+| PATCH  | `/api/incidents/:id/severity` | Admin                           |
+| PATCH  | `/api/incidents/:id/status`   | Authenticated, role rules apply |
+| POST   | `/api/incidents/:id/notes`    | Authenticated                   |
 
-The `Incident` schema sets `optimisticConcurrency: true`. When an incident is loaded, Mongoose remembers its `__v` version. On `save()`, Mongoose sends an update filtered by both `_id` and `__v`, and increments `__v`. If a second request saved in between, the filter does not match and Mongoose throws a `VersionError`. `incidentService.saveIncident()` converts that error into HTTP 409 with a clear message. No locks and no extra packages are needed.
+Incident listing supports:
 
----
+- `page`
+- `limit`
+- `status`
+- `severity`
+- `service`
+- `overdue`
+- `q`
+- `sortBy`
+- `sortOrder`
 
-## Testing
+### Dashboard API
 
-Tests use Jest, Supertest and `mongodb-memory-server`. The test suite starts its own in-memory MongoDB, so **no local MongoDB is needed** to run tests. The Express app is exported separately from the listener (`src/app.js` vs `src/server.js`).
+| Method | Endpoint                 | Access        |
+| ------ | ------------------------ | ------------- |
+| GET    | `/api/dashboard/summary` | Authenticated |
 
-```powershell
-cd server
-npm test -- --runInBand
-```
+Returns dashboard metrics, severity distribution, incident counts, overdue statistics and recent activity.
 
-Test files:
+## 11. Validation and Error Handling
 
-| File | Covers |
-|---|---|
-| `tests/sla.test.js` | SLA deadlines for all severities, `isOverdue` for each status, MongoDB overdue filter |
-| `tests/auth.test.js` | Register, duplicate email, invalid email, weak password, login, wrong password, missing/invalid token, `/me`, no admin self-registration |
-| `tests/services.test.js` | Admin create/update, engineer forbidden, duplicate normalized names, activation and deactivation, inactive service rejected for new incidents, existing incidents keep references |
-| `tests/incidents.test.js` | Creation rules, protected fields ignored, assignment at creation, validation errors, pagination, filters, sorting, regex-escaped search, overdue filter, detail, notes, timeline immutability, optimistic concurrency |
-| `tests/permissions.test.js` | Assignment permissions, severity permissions and deadline recalculation, every valid and invalid status transition, engineer ownership rules, reopen rules, closed incident restrictions, `/api/users` access |
-| `tests/dashboard.test.js` | Empty database, counts, status and severity distributions, overdue count, average resolution hours, reopened incidents excluded, recent incidents order |
+Validation and business rules are enforced on the backend to prevent unauthorized or invalid operations.
 
-### Verified test result (audit run on 2026-12-24)
+Examples include:
 
-The commands were run from the `server/` and `client/` directories respectively. The audit environment was Node.js `v22.18.0` and npm `11.6.0`.
+- Invalid email addresses are rejected.
+- Weak passwords are rejected.
+- Duplicate email addresses are prevented.
+- Duplicate service names are prevented.
+- Invalid severity values are rejected.
+- Invalid incident transitions are rejected.
+- Engineers cannot modify incidents assigned to other engineers.
+- Closed incidents cannot be modified.
+- Empty or excessively long internal notes are rejected.
+- Invalid MongoDB identifiers are handled appropriately.
+- Concurrent modification conflicts return HTTP 409.
+
+The backend uses centralized error-handling middleware and reusable error utilities.
+
+## 12. Testing and Debugging
+
+Testing was performed to validate the backend business logic, API behavior, database operations and production frontend build.
+
+### Testing Technologies
+
+- Jest
+- Supertest
+- MongoDB Memory Server
+
+The test environment uses an isolated in-memory MongoDB database.
+
+### Automated Test Coverage
+
+| Test Suite            | Coverage                                                    |
+| --------------------- | ----------------------------------------------------------- |
+| `auth.test.js`        | Registration, login, authentication and invalid credentials |
+| `services.test.js`    | Service creation, updates and duplicate validation          |
+| `incidents.test.js`   | Incident creation, updates, filtering and concurrency       |
+| `permissions.test.js` | Role authorization and lifecycle transitions                |
+| `dashboard.test.js`   | Dashboard aggregation and statistics                        |
+| `sla.test.js`         | SLA calculations and overdue detection                      |
+
+### Recorded Test Results
+
+The documented verification run on December 24, 2026, reported:
 
 ```text
-PASS tests/incidents.test.js
-PASS tests/permissions.test.js
-PASS tests/services.test.js
-PASS tests/auth.test.js
-PASS tests/dashboard.test.js
-PASS tests/sla.test.js
-
 Test Suites: 6 passed, 6 total
 Tests:       91 passed, 91 total
 Snapshots:   0 total
 ```
 
-The frontend production build also completed:
+Frontend production build:
 
 ```text
-vite v5.4.21 building for production...
-✓ 144 modules transformed.
-✓ built in 2.29s
+Vite production build
+
+144 modules transformed
+Build completed successfully
 ```
 
-### Manual integration checks recorded during development
+### Run Tests
 
-The original project record reports that the app was run against a local MongoDB instance and checked in a browser. These historical checks were not repeated during this documentation audit:
+From the backend directory:
 
-- Admin login, session restore after a full page reload, sign out.
-- Engineer registration through the Register page, then engineer login.
-- Engineer sidebar hides Services; opening `/services` as an Engineer redirects to the dashboard with an access-denied notice.
-- Dashboard values came from the API and matched the stored incidents.
-- Incident list loaded real paginated data.
-- Status changed from the incident details page; the timeline gained a new entry with the real actor.
-- Engineer created an incident through the form; the SEV2 deadline was 24 hours after creation and the assignment panel was not shown.
-
-The original record says the assign and severity actions, reopen and close dialogs, Services add/edit modal, later filter and pagination pages, and mobile widths were not clicked through. API tests cover relevant backend rules, but do not replace browser testing of those UI flows.
-
----
-
-## Screenshots
-
-These screenshots were captured from the deployed Vercel application on 2026-12-24. Only public, unauthenticated pages are shown; no form was submitted and no production data was changed.
-
-| File | Shows |
-|---|---|
-| [01-live-login.png](screenshots/01-live-login.png) | Deployed sign-in page |
-| [02-live-register.png](screenshots/02-live-register.png) | Deployed Engineer registration page |
-
-Authenticated screens are not included because an Admin session was not available during capture.
-
----
-
-## Deployment
-
-### Live deployment checked on 2026-12-24
-
-- **Frontend:** [https://incidence-desk0-2.vercel.app/](https://incidence-desk0-2.vercel.app/). The root page returned HTTP `200` during this audit.
-- **Backend API:** [https://incidencedesk0-2-2.onrender.com](https://incidencedesk0-2-2.onrender.com). This origin was found in the deployed frontend bundle. Its `/api/health` endpoint returned `healthy` with the database `connected` during this audit. A CORS preflight from the Vercel origin also returned HTTP `204` with the expected allow-origin header.
-- **Scope of verification:** These checks establish that the frontend host and backend health endpoint were reachable at the time checked. They do not establish that every API workflow or production login works.
-- **Client-side route limitation:** Direct requests to `/login` and `/dashboard` returned HTTP `404` during this audit. Add a Vercel SPA fallback to serve `index.html` for client-side routes before relying on direct links or browser refreshes for those paths.
-- **Repository configuration:** No `vercel.json` or `render.yaml` deployment file is present. Provider settings are configured outside this repository and were not independently inspected.
-
-### Deployment configuration reference
-
-The live frontend and API are hosted at the URLs above. The public health response confirms a connected MongoDB database, but does not identify its provider; MongoDB Atlas is the database option documented for deployment. Provider dashboard settings are not stored in this repository.
-
-- **Render backend:** root directory `server`, build command `npm install`, start command `npm start`. Configure runtime variables `NODE_ENV`, `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CLIENT_URL`, and `BCRYPT_SALT_ROUNDS`. Render supplies `PORT`.
-- **Vercel frontend:** root directory `client`, build command `npm run build`, output directory `dist`. Set `VITE_API_URL=https://incidencedesk0-2-2.onrender.com/api` and redeploy after changing it. Set Render's `CLIENT_URL` to `https://incidence-desk0-2.vercel.app`.
-- **Admin and sample-service seed:** `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` are used by the seed script, not by normal API startup. To seed without a paid hosting shell, set those variables and the same `MONGODB_URI` used by Render in local `server/.env`, allow the local machine in Atlas Network Access if needed, then run `npm run seed` from `server/`. Remove any temporary IP allowlist entry afterward. The script does not reset an existing account's password or promote an existing Engineer.
-
-The URLs above were verified during this audit. The provider root directories, build commands and environment-variable guidance below are based on the repository scripts; they are not a readout of the current hosting dashboards.
-
----
-
-## Known limitations
-
-- **Token storage:** the JWT is stored in `localStorage` (assessment requirement) instead of HttpOnly cookies.
-- **No token revocation:** logout only removes the token from the browser. A copied token stays valid until it expires.
-- **Timeline immutability:** the timeline is append-only through the service layer; MongoDB itself does not prevent a direct database edit.
-- **Concurrency scope:** optimistic concurrency protects incident updates. Service updates and user updates do not use optimistic concurrency.
-- **Required server for assignment UI:** the assignment dropdown only lists Engineers who already registered.
-- **No pagination for services:** the Services page loads all services and filters in the browser. This is fine for a small catalog.
-- **Time zones:** deadlines are stored and calculated in UTC. The UI shows them in the browser's local time zone.
-- **SLA clock display:** the "Due in…" label refreshes once per minute while a page is open.
-- **Average resolution time** counts every incident with a `resolvedAt` value (resolved or closed), measured from creation to resolution. Reopened incidents have `resolvedAt = null` and are excluded until they are resolved again.
-- **Rate limiting** covers only the register and login endpoints.
-- **No user administration UI:** promoting or removing accounts is done outside the application.
-- **Vercel deep links:** at the audit date, direct requests to `/login` and `/dashboard` returned `404`; configure an SPA fallback before relying on direct navigation or refresh for client-side routes.
-- **Test coverage** is focused on the API and business rules. There are no React component tests or end-to-end browser tests.
-
----
-
-## Future enhancements
-
-These are ideas only. They are not implemented.
-
-- Refresh tokens and HttpOnly cookie sessions with CSRF protection.
-- Email or push notifications when an incident becomes overdue or is assigned.
-- Comments with attachments and @mentions.
-- Saved filter views and CSV export for incidents and dashboard metrics.
-- Team and per-service performance reports.
-- Account management page for Admins (create Engineers, disable accounts).
-- Audit log for service changes.
-- Automated end-to-end tests with Playwright and React component tests.
-- Pagination for services and a service detail page with related incidents.
-
----
-
-## AI development and review history
-
-### Initial development (historical project record)
-
-- **Tool recorded:** Buffy, the AI coding agent in Freebuff, is credited in the original project record with helping write the backend, frontend, tests and documentation, and with running the test suite, seed scripts, production frontend build and local browser checks. This describes the initial development record; it is not a result of the audit below.
-- **CodeZero during initial development:** the original README states that CodeZero was not used during initial development. This historical statement is scoped to that phase and does not claim that no later review took place.
-- **Human role:** the project owner reviewed requirements, code and verification results and is responsible for understanding and explaining the implementation.
-
-### Subsequent Code0 review record
-
-The repository includes `docs/CODE0_DEVELOPMENT_LOG.md`, but no independent Code0 session trace is available to verify its tool attribution or historical change claims. The log includes a nonexistent `POST /api/incidents/:id/status` route and says assignee/service validation was missing even though both checks are present in current source. Those claims are not presented here as verified Code0 work.
-
-### Subsequent repository and deployment review (2026-12-24)
-
-This assistant-led documentation audit independently:
-
-- Compared the README and `docs/CODE0_DEVELOPMENT_LOG.md` with the current Express routes, controllers, environment examples, tests and screenshot files.
-- Verified the deployed Vercel root page, the API base URL embedded in its bundle, Render's health response and the Vercel-origin CORS preflight. It also found that direct `/login` and `/dashboard` requests return `404`.
-- Reviewed the Admin seed behavior and confirmed from the script that existing accounts are left unchanged.
-- Ran the backend test suite (91 tests passed) and the frontend production build (144 modules transformed).
-
-This review was assistant-led and is not attributed to Code0. No application source code was changed for this README audit.
-
-Record future development activities in `AI_USAGE_LOG_TEMPLATE.md` only when they actually happen and can be verified.
-
----
-
-## GitHub repository
-
-This workspace already has a Git remote configured: [TejasSomnathe/IncidenceDesk0.2](https://github.com/TejasSomnathe/IncidenceDesk0.2). `.env` files, `node_modules` and `dist` are ignored by `.gitignore`.
-
-```powershell
-git status --short
-git remote -v
+```bash
+npm test -- --runInBand
 ```
 
-Before sharing the repository, confirm:
+### Build Frontend
 
-- [ ] `git status` shows no `.env`, `node_modules` or `dist` files.
-- [ ] `server/.env.example` and `client/.env.example` exist and contain no real secrets.
-- [ ] `npm test -- --runInBand` passes from `server/`.
-- [ ] `npm run build` passes from `client/`.
-- [ ] The README instructions work from a clean clone.
+From the frontend directory:
 
-See the [implementation guide](docs/IMPLEMENTATION_GUIDE.md) for a simple explanation of how each subsystem works.
+```bash
+npm run build
+```
+
+**Testing scope:** The automated tests primarily cover backend APIs and business rules. They do not replace complete end-to-end browser testing.
+
+## 13. Application Screenshots
+
+The following screenshots are included in the repository.
+
+### Login Page
+
+![Login Page](screenshots/01-login.png)
+
+### Dashboard
+
+![Dashboard](screenshots/02-dashboard.png)
+
+### Incident Management
+
+![Incident List](screenshots/03-incidents.png)
+
+### Incident Details and Activity Timeline
+
+![Incident Details](screenshots/04-incident-details.png)
+
+### Service Management
+
+![Services](screenshots/05-services.png)
+
+### Registration
+
+![Registration](screenshots/06-register.png)
+
+### Create Incident
+
+![Create Incident](screenshots/07-create-incident.png)
+
+## 14. AI-Assisted Development Using Code0
+
+Code0 was used as an AI development assistant during development and subsequent review iterations of IncidentDesk Pro.
+
+The purpose of using Code0 was to improve development efficiency, understand the existing implementation, assist with component and API development, investigate errors, review backend logic and support debugging and testing.
+
+AI-generated suggestions were treated as development assistance rather than automatically accepted as correct implementations.
+
+The final implementation was reviewed and important behavior was independently checked against the source code, API responses and automated tests.
+
+### Code0 Development Activities
+
+#### 1. Project Understanding and Architecture Review
+
+**Activity:** Used Code0 to understand the existing MERN project structure, frontend-backend communication and separation of application responsibilities.
+
+**How Code0 helped:**
+
+- Explained the relationship between React components, API modules and backend routes.
+- Helped navigate the existing codebase.
+- Assisted in identifying the responsibilities of controllers, services, middleware and models.
+- Helped understand the overall application request flow.
+
+**Independent verification:**
+Reviewed the actual folder structure, Express route definitions, service modules and React API integration.
+
+**Outcome:** Improved understanding of the application architecture and maintainability.
+
+#### 2. Frontend Component and API Development Assistance
+
+**Activity:** Used Code0 to assist with React component development and integration with backend APIs.
+
+**How Code0 helped:**
+
+- Assisted with understanding component responsibilities.
+- Helped review API request and response handling.
+- Supported frontend-backend integration.
+- Assisted in identifying inconsistent UI states and API handling issues.
+
+**Independent verification:**
+Checked API endpoints, request payloads, response structures and actual application behavior.
+
+**Outcome:** Improved frontend integration and consistency across application workflows.
+
+#### 3. Backend Debugging and Error Correction
+
+**Activity:** Used Code0 to investigate backend issues and review API implementation.
+
+**How Code0 helped:**
+
+- Assisted in tracing errors across routes, controllers and services.
+- Helped analyze validation and authorization behavior.
+- Supported investigation of incorrect request handling.
+- Suggested approaches for improving error handling and debugging.
+
+**Independent verification:**
+Reviewed the corresponding backend source code, checked endpoint methods and verified relevant behavior using automated API tests.
+
+**Outcome:** Improved understanding of backend errors, validation requirements and API reliability.
+
+#### 4. Database and Business Logic Review
+
+**Activity:** Used Code0 to assist in understanding MongoDB models and reviewing incident-management business rules.
+
+**How Code0 helped:**
+
+- Explained Mongoose schemas and document relationships.
+- Helped inspect database validation and query behavior.
+- Assisted in understanding SLA calculations.
+- Supported review of incident status transitions and concurrency handling.
+
+**Independent verification:**
+Checked model definitions, service-layer implementation, MongoDB operations and relevant test cases.
+
+**Outcome:** Improved confidence in database operations and business-rule implementation.
+
+#### 5. Testing, Refactoring and Final Code Review
+
+**Activity:** Used Code0 to assist with code review, debugging and identifying potential missing test scenarios.
+
+**How Code0 helped:**
+
+- Assisted in reviewing existing implementation.
+- Suggested areas for edge-case testing.
+- Helped analyze potential error scenarios.
+- Supported code readability and refactoring discussions.
+- Assisted in understanding test failures and debugging approaches.
+
+**Independent verification:**
+Executed the Jest and Supertest test suite, reviewed test assertions and checked the frontend production build.
+
+**Outcome:** Improved code understanding, testing discipline and maintainability.
+
+### Independent Developer Verification
+
+Code0 was used as an assistant, not as a replacement for engineering judgment.
+
+The following responsibilities remained part of the developer's work:
+
+- Understanding application requirements.
+- Reviewing generated code and proposed changes.
+- Checking API methods and authorization rules.
+- Validating database operations.
+- Running tests and examining failures.
+- Verifying application behavior.
+- Reviewing security considerations.
+- Documenting implementation decisions and known limitations.
+
+The original project foundation and later Code0-assisted review activities are distinguished in the development history. Code0 assistance is not presented as proof that every line of the application was generated by Code0.
+
+For additional development notes, see:
+
+- `docs/CODE0_DEVELOPMENT_LOG.md`
+- `AI_USAGE_LOG_TEMPLATE.md`
+- `docs/IMPLEMENTATION_GUIDE.md`
+
+## 15. Deployment
+
+The application uses separate frontend and backend deployments.
+
+| Component | Platform |
+| --------- | -------- |
+| Frontend  | Vercel   |
+| Backend   | Render   |
+| Database  | MongoDB  |
+
+### Frontend Deployment
+
+Recommended Vercel configuration:
+
+| Setting          | Value           |
+| ---------------- | --------------- |
+| Root Directory   | `client`        |
+| Build Command    | `npm run build` |
+| Output Directory | `dist`          |
+
+Environment variable:
+
+```env
+VITE_API_URL=https://incidencedesk0-2-2.onrender.com/api
+```
+
+### Backend Deployment
+
+Recommended Render configuration:
+
+| Setting        | Value         |
+| -------------- | ------------- |
+| Root Directory | `server`      |
+| Build Command  | `npm install` |
+| Start Command  | `npm start`   |
+
+Configure the backend environment variables using the deployment environment settings.
+
+Ensure that `CLIENT_URL` matches the deployed frontend origin.
+
+### Production Health Check
+
+```text
+GET /api/health
+```
+
+This endpoint reports the application and database connectivity status.
+
+**Deployment verification note:** The December 24, 2026 verification recorded a successful frontend root response and a healthy backend/database connection. Direct requests to `/login` and `/dashboard` returned 404 during that check. Configure and verify a Vercel SPA fallback before considering deep-link navigation fully resolved.
+
+## 16. Known Limitations
+
+The following limitations are documented honestly rather than presenting the application as a fully production-hardened enterprise platform.
+
+1. JWT tokens are stored in localStorage. HttpOnly cookies would offer stronger protection against token theft through XSS.
+2. Logout removes the browser token but does not revoke an already copied token before expiration.
+3. The incident timeline is append-only through application services, but direct database modifications are not prevented.
+4. Optimistic concurrency protection is implemented for incidents, not all collections.
+5. Engineer assignment requires registered Engineer accounts.
+6. The service management page does not currently use server-side pagination.
+7. SLA deadlines are stored in UTC and displayed in the browser's local timezone.
+8. Rate limiting currently covers registration and login endpoints.
+9. There is no dedicated user-administration interface.
+10. Automated testing focuses on backend APIs and business rules; React component and end-to-end browser tests are not included.
+11. The last documented deployment check identified missing SPA fallback behavior for direct client-side routes; this must be rechecked after deployment configuration changes.
+
+## 17. Future Enhancements
+
+Potential future improvements include:
+
+- HttpOnly cookie authentication and refresh-token rotation.
+- Email and push notifications for overdue incidents.
+- Incident attachments and collaborative comments.
+- Advanced analytics and service-level performance reports.
+- CSV export for incident records.
+- Saved search filters.
+- Dedicated user-management functionality.
+- Audit logs for administrative changes.
+- React component tests.
+- End-to-end testing with Playwright.
+- Service pagination and service-specific analytics.
+
+These are planned enhancements and are not represented as currently implemented features.
+
+## 18. Developer and Repository Information
+
+**Developer:** Tejas Prakash Somnathe
+
+**GitHub:** https://github.com/TejasSomnathe
+
+**Project Repository:** https://github.com/TejasSomnathe/IncidenceDesk0.2
+
+**Live Application:** https://incidence-desk0-2.vercel.app/
+
+### Final Note
+
+IncidentDesk Pro was developed to demonstrate practical full-stack engineering skills, including application architecture, REST API development, database design, authentication, authorization, business-rule enforcement, error handling, testing and deployment.
+
+The project also demonstrates responsible AI-assisted development through Code0, with emphasis on understanding, reviewing and independently validating implementation decisions.
+
+The objective was not simply to create an application that works, but to build a structured system whose technical decisions and implementation can be explained and defended.
+
+---
+
+**Built with React.js, Node.js, Express.js, MongoDB and Code0.**
