@@ -25,8 +25,8 @@ IncidentDesk Pro is a full-stack MERN application for incident management, servi
 14. [Deployment](#deployment)
 15. [Known limitations](#known-limitations)
 16. [Future enhancements](#future-enhancements)
-17. [AI development experience](#ai-development-experience)
-18. [GitHub submission](#github-submission)
+17. [AI development and review history](#ai-development-and-review-history)
+18. [GitHub repository](#github-repository)
 
 ---
 
@@ -239,8 +239,7 @@ Rules enforced on the server in `server/src/services/incidentService.js`:
 
 Requirements:
 
-- Node.js 18 or newer (tested on Node 24)
-- npm 9 or newer
+- Node.js 18 or newer and npm 9 or newer (documented project requirements; this audit ran on Node.js `v22.18.0` and npm `11.6.0`)
 - MongoDB 6 or newer running locally, **or** a MongoDB Atlas connection string
 
 ### Windows PowerShell
@@ -289,7 +288,7 @@ cp server/.env.example server/.env
 | `ADMIN_NAME` | Name for the seeded Admin account |
 | `ADMIN_EMAIL` | Email for the seeded Admin account |
 | `ADMIN_PASSWORD` | Password for the seeded Admin account (at least 8 characters) |
-| `CLIENT_URL` | Comma-separated list of browser origins allowed by CORS, e.g. `http://localhost:3000` for the Vite dev server |
+| `CLIENT_URL` | Comma-separated list of browser origins allowed by CORS. The example file uses `http://localhost:5173`; use the actual browser origin when making direct cross-origin API requests. |
 | `NODE_ENV` | `development` or `production` |
 | `BCRYPT_SALT_ROUNDS` | bcrypt cost factor (12 is a good default) |
 
@@ -301,9 +300,11 @@ Copy-Item client\.env.example client\.env
 
 | Variable | Meaning |
 |---|---|
-| `VITE_API_URL` | API base URL. Default `/api` uses the Vite dev proxy. For a deployed frontend, set the full backend URL such as `https://your-api.onrender.com/api`. |
+| `VITE_API_URL` | API base URL. The example file sets `/api`, which uses the Vite dev proxy. For a deployed frontend, set the full backend URL ending in `/api`. |
 
 > `.env` files are listed in `.gitignore`. Never commit real secrets.
+
+The Vite development server listens on port `3000`, while the backend example's `CLIENT_URL` is `http://localhost:5173`. With the example frontend setting (`VITE_API_URL=/api`), Vite proxies API requests and removes the browser `Origin` header, so local development does not need a CORS exception. If the browser calls the API directly instead of using the proxy, set `CLIENT_URL` to the exact frontend origin. If `VITE_API_URL` is omitted, the frontend code falls back to `http://localhost:5000/api`.
 
 ---
 
@@ -359,7 +360,7 @@ npm run build
 npm run preview
 ```
 
-> If you run the frontend on a different port (for example `5173`), add that origin to `CLIENT_URL` in `server/.env`.
+> If you bypass the Vite proxy and call the backend directly from the browser, add the frontend's exact origin (including its port) to `CLIENT_URL` in `server/.env`.
 
 ---
 
@@ -397,7 +398,7 @@ All routes are mounted under `/api`.
 
 | Method | Path | Access | Description |
 |---|---|---|---|
-| GET | `/api/health` | Public | Returns `{ status, database }`. Returns `503` if MongoDB is not connected. |
+| GET | `/api/health` | Public | Returns `{ data: { status, database } }`. Returns `503` if MongoDB is not connected. |
 
 ### Authentication
 
@@ -523,7 +524,9 @@ Test files:
 | `tests/permissions.test.js` | Assignment permissions, severity permissions and deadline recalculation, every valid and invalid status transition, engineer ownership rules, reopen rules, closed incident restrictions, `/api/users` access |
 | `tests/dashboard.test.js` | Empty database, counts, status and severity distributions, overdue count, average resolution hours, reopened incidents excluded, recent incidents order |
 
-### Actual test result (last run in this workspace)
+### Verified test result (audit run on 2026-12-24)
+
+The commands were run from the `server/` and `client/` directories respectively. The audit environment was Node.js `v22.18.0` and npm `11.6.0`.
 
 ```text
 PASS tests/incidents.test.js
@@ -538,20 +541,17 @@ Tests:       91 passed, 91 total
 Snapshots:   0 total
 ```
 
-Frontend production build:
+The frontend production build also completed:
 
 ```text
 vite v5.4.21 building for production...
 ✓ 144 modules transformed.
-dist/index.html                   0.52 kB │ gzip:  0.32 kB
-dist/assets/index-*.css          31.17 kB │ gzip:  6.54 kB
-dist/assets/index-*.js          290.24 kB │ gzip: 92.54 kB
-✓ built in 2.44s
+✓ built in 2.29s
 ```
 
-### Manual integration checks performed
+### Manual integration checks recorded during development
 
-During development, the app was also run against a real local MongoDB instance and checked in a browser:
+The original project record reports that the app was run against a local MongoDB instance and checked in a browser. These historical checks were not repeated during this documentation audit:
 
 - Admin login, session restore after a full page reload, sign out.
 - Engineer registration through the Register page, then engineer login.
@@ -561,7 +561,7 @@ During development, the app was also run against a real local MongoDB instance a
 - Status changed from the incident details page; the timeline gained a new entry with the real actor.
 - Engineer created an incident through the form; the SEV2 deadline was 24 hours after creation and the assignment panel was not shown.
 
-Not clicked through in the browser: the assign and severity actions, the reopen and close dialogs, the Services add/edit modal, filter and pagination controls beyond the first page, and mobile screen widths. Those code paths are covered by the API tests or were checked only by reading the code.
+The original record says the assign and severity actions, reopen and close dialogs, Services add/edit modal, later filter and pagination pages, and mobile widths were not clicked through. API tests cover relevant backend rules, but do not replace browser testing of those UI flows.
 
 ---
 
@@ -571,13 +571,13 @@ Real screenshots captured from the running application are stored in `screenshot
 
 | File | Shows |
 |---|---|
-| `01-login.png` | Sign-in page |
-| `02-dashboard.png` | Dashboard with KPI cards, severity and status charts, recent incidents and latest activity |
-| `03-incidents.png` | Incident list with filters and table |
-| `04-incident-details.png` | Incident detail with SLA panel, timeline and action panel |
-| `05-services.png` | Admin services page |
-| `06-register.png` | Registration form |
-| `07-create-incident.png` | Create incident form |
+| [01-login.png](screenshots/01-login.png) | Sign-in page |
+| [02-dashboard.png](screenshots/02-dashboard.png) | Dashboard with KPI cards, severity and status charts, recent incidents and latest activity |
+| [03-incidents.png](screenshots/03-incidents.png) | Incident list with filters and table |
+| [04-incident-details.png](screenshots/04-incident-details.png) | Incident detail with SLA panel, timeline and action panel |
+| [05-services.png](screenshots/05-services.png) | Admin services page |
+| [06-register.png](screenshots/06-register.png) | Registration form |
+| [07-create-incident.png](screenshots/07-create-incident.png) | Create incident form |
 
 The screenshots were taken against a local development database with sample incidents and a local dev Admin account.
 
@@ -585,21 +585,23 @@ The screenshots were taken against a local development database with sample inci
 
 ## Deployment
 
-The application is **not deployed**. Below is one practical deployment path.
+### Live deployment checked on 2026-12-24
 
-1. **Database — MongoDB Atlas:** create a free cluster, add a database user, allow your backend host's IP addresses and copy the connection string.
-2. **Backend — Render:**
-   - Create a Web Service from the repository, root directory `server`.
-   - Build command: `npm install`. Start command: `npm start`.
-   - Environment variables: `NODE_ENV=production`, `PORT` (Render sets it automatically), `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CLIENT_URL` (the Vercel URL), `BCRYPT_SALT_ROUNDS=12`, `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
-   - Run the seed once from the Render shell: `npm run seed`.
-3. **Frontend — Vercel:**
-   - Import the repository, root directory `client`, framework preset Vite.
-   - Build command `npm run build`, output directory `dist`.
-   - Environment variable: `VITE_API_URL=https://<your-render-service>.onrender.com/api`.
-   - Vercel needs a SPA rewrite so that client-side routes such as `/incidents/:id` reach `index.html` (for example a rewrite from `/(.*)` to `/index.html`).
+- **Frontend:** [https://incidence-desk0-2.vercel.app/](https://incidence-desk0-2.vercel.app/). The root page returned HTTP `200` during this audit.
+- **Backend API:** [https://incidencedesk0-2-2.onrender.com](https://incidencedesk0-2-2.onrender.com). This origin was found in the deployed frontend bundle. Its `/api/health` endpoint returned `healthy` with the database `connected` during this audit. A CORS preflight from the Vercel origin also returned HTTP `204` with the expected allow-origin header.
+- **Scope of verification:** These checks establish that the frontend host and backend health endpoint were reachable at the time checked. They do not establish that every API workflow or production login works.
+- **Client-side route limitation:** Direct requests to `/login` and `/dashboard` returned HTTP `404` during this audit. Add a Vercel SPA fallback to serve `index.html` for client-side routes before relying on direct links or browser refreshes for those paths.
+- **Repository configuration:** No `vercel.json` or `render.yaml` deployment file is present. Provider settings are configured outside this repository and were not independently inspected.
 
-The backend reads `PORT` and `CLIENT_URL` from the environment and does not assume localhost, so this setup works without code changes.
+### Deployment configuration reference
+
+The live frontend and API are hosted at the URLs above. The public health response confirms a connected MongoDB database, but does not identify its provider; MongoDB Atlas is the database option documented for deployment. Provider dashboard settings are not stored in this repository.
+
+- **Render backend:** root directory `server`, build command `npm install`, start command `npm start`. Configure runtime variables `NODE_ENV`, `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CLIENT_URL`, and `BCRYPT_SALT_ROUNDS`. Render supplies `PORT`.
+- **Vercel frontend:** root directory `client`, build command `npm run build`, output directory `dist`. Set `VITE_API_URL=https://incidencedesk0-2-2.onrender.com/api` and redeploy after changing it. Set Render's `CLIENT_URL` to `https://incidence-desk0-2.vercel.app`.
+- **Admin and sample-service seed:** `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` are used by the seed script, not by normal API startup. To seed without a paid hosting shell, set those variables and the same `MONGODB_URI` used by Render in local `server/.env`, allow the local machine in Atlas Network Access if needed, then run `npm run seed` from `server/`. Remove any temporary IP allowlist entry afterward. The script does not reset an existing account's password or promote an existing Engineer.
+
+The URLs above were verified during this audit. The provider root directories, build commands and environment-variable guidance below are based on the repository scripts; they are not a readout of the current hosting dashboards.
 
 ---
 
@@ -616,6 +618,7 @@ The backend reads `PORT` and `CLIENT_URL` from the environment and does not assu
 - **Average resolution time** counts every incident with a `resolvedAt` value (resolved or closed), measured from creation to resolution. Reopened incidents have `resolvedAt = null` and are excluded until they are resolved again.
 - **Rate limiting** covers only the register and login endpoints.
 - **No user administration UI:** promoting or removing accounts is done outside the application.
+- **Vercel deep links:** at the audit date, direct requests to `/login` and `/dashboard` returned `404`; configure an SPA fallback before relying on direct navigation or refresh for client-side routes.
 - **Test coverage** is focused on the API and business rules. There are no React component tests or end-to-end browser tests.
 
 ---
@@ -636,38 +639,48 @@ These are ideas only. They are not implemented.
 
 ---
 
-## AI development experience
+## AI development and review history
 
-- **Tool used:** Buffy, the AI coding agent in Freebuff (this session). It wrote the backend, frontend, tests and documentation, ran the test suite, seed scripts, production frontend build and local browser checks.
-- **Tools not used:** CodeZero and other AI tools were not used in this project. Nothing in this repository claims otherwise.
-- **Human role:** the project owner reviewed the requirements, the resulting code and the verification results, and is responsible for understanding and explaining every part.
+### Initial development (historical project record)
 
-Record your own development activities in `AI_USAGE_LOG_TEMPLATE.md`. Only add rows for things that actually happened and that you verified yourself.
+- **Tool recorded:** Buffy, the AI coding agent in Freebuff, is credited in the original project record with helping write the backend, frontend, tests and documentation, and with running the test suite, seed scripts, production frontend build and local browser checks. This describes the initial development record; it is not a result of the audit below.
+- **CodeZero during initial development:** the original README states that CodeZero was not used during initial development. This historical statement is scoped to that phase and does not claim that no later review took place.
+- **Human role:** the project owner reviewed requirements, code and verification results and is responsible for understanding and explaining the implementation.
+
+### Subsequent Code0 review record
+
+The repository includes `docs/CODE0_DEVELOPMENT_LOG.md`, but no independent Code0 session trace is available to verify its tool attribution or historical change claims. The log includes a nonexistent `POST /api/incidents/:id/status` route and says assignee/service validation was missing even though both checks are present in current source. Those claims are not presented here as verified Code0 work.
+
+### Subsequent repository and deployment review (2026-12-24)
+
+This assistant-led documentation audit independently:
+
+- Compared the README and `docs/CODE0_DEVELOPMENT_LOG.md` with the current Express routes, controllers, environment examples, tests and screenshot files.
+- Verified the deployed Vercel root page, the API base URL embedded in its bundle, Render's health response and the Vercel-origin CORS preflight. It also found that direct `/login` and `/dashboard` requests return `404`.
+- Reviewed the Admin seed behavior and confirmed from the script that existing accounts are left unchanged.
+- Ran the backend test suite (91 tests passed) and the frontend production build (144 modules transformed).
+
+This review was assistant-led and is not attributed to Code0. No application source code was changed for this README audit.
+
+Record future development activities in `AI_USAGE_LOG_TEMPLATE.md` only when they actually happen and can be verified.
 
 ---
 
-## GitHub submission
+## GitHub repository
 
-The project is ready to be committed. `.env` files, `node_modules` and `dist` are ignored by `.gitignore`.
+This workspace already has a Git remote configured: [TejasSomnathe/IncidenceDesk0.2](https://github.com/TejasSomnathe/IncidenceDesk0.2). `.env` files, `node_modules` and `dist` are ignored by `.gitignore`.
 
 ```powershell
-git init                      # only if the folder is not a Git repository yet
-git status                    # check that no .env file or node_modules is staged
-git add .
-git commit -m "IncidentDesk Pro: full-stack incident management and SLA tracking platform"
-
-# Create an empty public repository on GitHub first, then:
-git remote add origin https://github.com/<your-username>/incidentdesk-pro.git
-git branch -M main
-git push -u origin main
+git status --short
+git remote -v
 ```
 
 Before sharing the repository, confirm:
 
 - [ ] `git status` shows no `.env`, `node_modules` or `dist` files.
 - [ ] `server/.env.example` and `client/.env.example` exist and contain no real secrets.
-- [ ] `npm test` passes in `server/`.
-- [ ] `npm run build` passes in `client/`.
+- [ ] `npm test -- --runInBand` passes from `server/`.
+- [ ] `npm run build` passes from `client/`.
 - [ ] The README instructions work from a clean clone.
 
-See `docs/IMPLEMENTATION_GUIDE.md` for a simple explanation of how each subsystem works.
+See the [implementation guide](docs/IMPLEMENTATION_GUIDE.md) for a simple explanation of how each subsystem works.
