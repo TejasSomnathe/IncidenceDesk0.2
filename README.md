@@ -227,7 +227,7 @@ Rules enforced on the server in `server/src/services/incidentService.js`:
 │   └── tests/              setup.js, helpers.js, auth, services, incidents, permissions, dashboard, sla
 ├── docs/
 │   └── IMPLEMENTATION_GUIDE.md
-├── screenshots/            real screenshots from the running application
+├── screenshots/            screenshots captured from the deployed public UI
 ├── AI_USAGE_LOG_TEMPLATE.md
 ├── .gitignore
 └── README.md
@@ -567,19 +567,14 @@ The original record says the assign and severity actions, reopen and close dialo
 
 ## Screenshots
 
-Real screenshots captured from the running application are stored in `screenshots/`:
+These screenshots were captured from the deployed Vercel application on 2026-12-24. Only public, unauthenticated pages are shown; no form was submitted and no production data was changed.
 
 | File | Shows |
 |---|---|
-| [01-login.png](screenshots/01-login.png) | Sign-in page |
-| [02-dashboard.png](screenshots/02-dashboard.png) | Dashboard with KPI cards, severity and status charts, recent incidents and latest activity |
-| [03-incidents.png](screenshots/03-incidents.png) | Incident list with filters and table |
-| [04-incident-details.png](screenshots/04-incident-details.png) | Incident detail with SLA panel, timeline and action panel |
-| [05-services.png](screenshots/05-services.png) | Admin services page |
-| [06-register.png](screenshots/06-register.png) | Registration form |
-| [07-create-incident.png](screenshots/07-create-incident.png) | Create incident form |
+| [01-live-login.png](screenshots/01-live-login.png) | Deployed sign-in page |
+| [02-live-register.png](screenshots/02-live-register.png) | Deployed Engineer registration page |
 
-The screenshots were taken against a local development database with sample incidents and a local dev Admin account.
+Authenticated screens are not included because an Admin session was not available during capture.
 
 ---
 
