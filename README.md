@@ -463,13 +463,8 @@ IncidenceDesk0.2/
 │   └── CODE0_DEVELOPMENT_LOG.md
 │
 ├── screenshots/
-│   ├── 01-login.png
-│   ├── 02-dashboard.png
-│   ├── 03-incidents.png
-│   ├── 04-incident-details.png
-│   ├── 05-services.png
-│   ├── 06-register.png
-│   └── 07-create-incident.png
+│   ├── 01-live-login.png
+│   └── 02-live-register.png
 │
 ├── AI_USAGE_LOG_TEMPLATE.md
 ├── .gitignore
@@ -826,35 +821,15 @@ npm run build
 
 ## 13. Application Screenshots
 
-The following screenshots are included in the repository.
+These screenshots were captured from the deployed Vercel application on 2026-12-24. They show public pages only; no form was submitted and no production data was changed.
 
-### Login Page
+### Sign-in Page
 
-![Login Page](screenshots/01-login.png)
+![IncidentDesk Pro sign-in page](screenshots/01-live-login.png)
 
-### Dashboard
+### Engineer Registration
 
-![Dashboard](screenshots/02-dashboard.png)
-
-### Incident Management
-
-![Incident List](screenshots/03-incidents.png)
-
-### Incident Details and Activity Timeline
-
-![Incident Details](screenshots/04-incident-details.png)
-
-### Service Management
-
-![Services](screenshots/05-services.png)
-
-### Registration
-
-![Registration](screenshots/06-register.png)
-
-### Create Incident
-
-![Create Incident](screenshots/07-create-incident.png)
+![IncidentDesk Pro engineer registration page](screenshots/02-live-register.png)
 
 ## 14. AI-Assisted Development Using Code0
 
